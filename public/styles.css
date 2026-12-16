@@ -45,7 +45,7 @@ h2 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 850; font-stretch: 118%; 
 
 .corner { --team: var(--blue); grid-row: 3; grid-column: 1; width: 100%; max-width: 340px; display: grid; justify-items: center; align-content: end; justify-self: end; gap: 8px; }
 .corner.right { --team: var(--red); grid-column: 2; justify-self: start; }
-.score { display: grid; justify-items: center; gap: 6px; visibility: hidden; }
+.score { display: grid; justify-items: center; gap: 6px; margin-bottom: 14px; visibility: hidden; }
 .fighting .score { visibility: visible; }
 .score b { font-size: clamp(52px, 8vw, 92px); line-height: .85; font-weight: 900; font-stretch: 125%; color: var(--team); letter-spacing: -.04em; }
 .pips { display: flex; gap: 3px; }
@@ -55,9 +55,9 @@ h2 { font-size: clamp(28px, 3.4vw, 40px); font-weight: 850; font-stretch: 118%; 
 .fighter { position: relative; width: min(100%, max(116px, (100svh - 462px) * .54), 250px); aspect-ratio: 200 / 372; }
 .fighter > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .right .fighter > svg { transform: scaleX(-1); }
-.part { animation: breathe 2.6s ease-in-out infinite alternate; }
-.part.legs { animation: none; }
-.right .part { animation-delay: -1.1s; }
+.breath { animation: breathe 2.6s ease-in-out infinite alternate; }
+.right .breath { animation-delay: -1.1s; }
+.kicking { z-index: 2; }
 @keyframes breathe { to { transform: translateY(3px); } }
 svg path, svg circle, svg rect { stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
 svg .gear { fill: var(--team); }
@@ -67,6 +67,13 @@ svg .belt { fill: var(--ink); stroke-width: 2; }
 svg .screen { fill: var(--ink); }
 svg .eye { fill: var(--mat); stroke: none; }
 svg .dot { fill: var(--ink); stroke: none; }
+svg .limb-edge, svg .limb, svg .pad-edge, svg .pad { fill: none; }
+svg .limb-edge { stroke-width: 37; }
+svg .limb { stroke: #fff; stroke-width: 27; }
+svg .pad-edge { stroke-width: 41; stroke-linecap: butt; }
+svg .pad { stroke: var(--team); stroke-width: 31; stroke-linecap: butt; }
+svg .shadow { fill: rgb(22 24 43 / .16); }
+svg .burst { fill: var(--paper); }
 svg .thin, svg .gear-line, svg .ring { fill: none; stroke-width: 4; }
 
 /* Zones are real buttons laid over the body */
@@ -91,13 +98,10 @@ svg .thin, svg .gear-line, svg .ring { fill: none; stroke-width: 4; }
 /* Reveal */
 .fx { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; }
 .fx svg { display: block; width: 100%; overflow: visible; }
-.fx .plate-shape { fill: var(--paper); }
-.fx.glove.left { --team: var(--blue); }
-.fx.glove.right { --team: var(--red); }
+.fx.star { animation: pop .18s ease-out; }
+@keyframes pop { from { scale: .3; } }
 .fx.word { font-size: clamp(20px, 3vw, 32px); font-weight: 900; font-stretch: 120%; padding: 2px 12px; border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); white-space: nowrap; }
 .fx.word.hit { background: var(--ink); color: #fff; }
-.part.struck { animation: struck .42s ease-out; }
-@keyframes struck { 0%, 100% { transform: none; } 20% { transform: translateX(-16px) rotate(-3deg); } 55% { transform: translateX(7px); } }
 .won { animation: won .5s cubic-bezier(.3, 1.6, .5, 1) 3 alternate; }
 @keyframes won { to { transform: translateY(-14px); } }
 .lost > svg { opacity: .45; }
@@ -166,5 +170,5 @@ td.rate { font-weight: 850; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .part, .won { animation: none !important; }
+  .breath, .won, .fx.star { animation: none !important; }
 }

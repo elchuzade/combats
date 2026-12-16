@@ -1,4 +1,4 @@
-import { GLOVE, SHIELD, TARGET, fighterSvg } from './fighter.js';
+import { SHIELD, STAR, TARGET, exchange, mountFighter, spotOn } from './fighter.js';
 
 const ZONES = ['head', 'body', 'legs'];
 const SIDES = ['left', 'right'];
@@ -60,7 +60,7 @@ const seats = {
 function drawFighter(side, kind) {
   const box = $('.fighter', corner(side));
   box.className = 'fighter';
-  box.innerHTML = fighterSvg(kind);
+  mountFighter(box, kind);
 }
 function drawScore(score) {
   SIDES.forEach((side, i) => {
@@ -322,11 +322,13 @@ function tick(current, round) {
 
 // ---------- showing what happened
 
-const centre = (side, zone) => {
+// Where a kick to `zone` lands on the fighter on that side.
+const spot = (side, zone) => {
   const box = $('.fighter', corner(side)).getBoundingClientRect();
   const base = stage.getBoundingClientRect();
-  const height = { head: 0.2, body: 0.45, legs: 0.8 }[zone];
-  return { x: box.left - base.left + box.width * 0.5, y: box.top - base.top + box.height * height, size: box.width * 0.42 };
+  const { front, down } = spotOn(zone);
+  const inward = side === 'left' ? 1 : -1;
+  return { x: box.left - base.left + box.width * (0.5 + front * inward), y: box.top - base.top + box.height * down, width: box.width, middle: box.left - base.left + box.width / 2, top: box.top - base.top + box.height * 0.03 };
 };
 
 function place(className, html, { x, y, size }) {
@@ -338,48 +340,44 @@ function place(className, html, { x, y, size }) {
   return node;
 }
 
+// A round is two exchanges: blue kicks while red dodges, then red kicks while blue dodges.
 async function reveal(current, round) {
   clock.hidden = true;
   document.querySelectorAll('.zone').forEach((zone) => zone.remove());
   say(`Round ${current.shown + 1}`);
-  const effects = [];
   const moves = { left: round.l, right: round.r };
   const landed = { left: round.lHit, right: round.rHit };
+  const score = scoreAt(current.match.log, current.shown);
 
-  for (const side of SIDES) {
-    if (moves[side].block) effects.push(place('shield', SHIELD, centre(side, moves[side].block)));
+  for (const [i, side] of SIDES.entries()) {
+    const { attack } = moves[side];
+    if (!attack) continue; // ran out of time and did nothing
+    const foe = other(side);
+    const effects = [];
+    await exchange({
+      kicker: $('.fighter', corner(side)),
+      defender: $('.fighter', corner(foe)),
+      attack, guard: moves[foe].block, landed: landed[side], still: calm.matches,
+      onImpact: () => {
+        if (fight !== current) return;
+        const at = spot(foe, attack);
+        if (landed[side]) {
+          effects.push(place('star', STAR, { x: at.x, y: at.y, size: at.width * 0.34 }));
+          score[i] += 1;
+          drawScore(score);
+        }
+        effects.push(place(`word${landed[side] ? ' hit' : ''}`, landed[side] ? 'Hit' : 'Dodged', { x: at.middle, y: at.top }));
+      },
+    });
+    effects.forEach((node) => node.remove());
+    if (fight !== current) return;
   }
-  await sleep(350);
-  await Promise.all(SIDES.map(async (side) => {
-    const zone = moves[side].attack;
-    if (!zone) return;
-    const from = centre(side, 'body');
-    const to = centre(other(side), zone);
-    const glove = place(`glove ${side}`, GLOVE, from);
-    effects.push(glove);
-    const flip = side === 'right' ? ' scaleX(-1)' : '';
-    const end = `translate(${to.x - from.x}px, ${to.y - from.y}px)${flip}`;
-    if (calm.matches) glove.style.transform = end;
-    else {
-      const punch = glove.animate([{ transform: `translate(0, 0)${flip}` }, { transform: end }], { duration: 380, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
-      // Browsers pause animations in background tabs; the fight must not wait for them.
-      await Promise.race([punch.finished, sleep(450)]);
-    }
-    if (landed[side]) {
-      const part = $(`.part.${zone}`, corner(other(side)));
-      part.classList.add('struck');
-      setTimeout(() => part.classList.remove('struck'), 450);
-    }
-    effects.push(place(`word${landed[side] ? ' hit' : ''}`, landed[side] ? 'Hit' : 'Blocked', { x: to.x + to.size * (side === 'left' ? 1 : -1), y: to.y }));
-  }));
-  if (fight !== current) return effects.forEach((node) => node.remove());
 
   current.shown += 1;
   drawScore(scoreAt(current.match.log, current.shown));
   addToLog(round, current.shown - 1);
   say(summary(current, moves, landed));
-  await sleep(1_150);
-  effects.forEach((node) => node.remove());
+  await sleep(650);
 }
 
 function summary(current, moves, landed) {
@@ -390,7 +388,7 @@ function summary(current, moves, landed) {
 }
 
 function addToLog(round, index) {
-  const text = (move, hit) => (move.attack ? `Attacked ${move.attack}, ${hit ? 'landed' : 'blocked'}. Guarded ${move.block}.` : 'Missed the round.');
+  const text = (move, hit) => (move.attack ? `Kicked ${move.attack}, ${hit ? 'landed' : 'dodged'}. Guarded ${move.block}.` : 'Missed the round.');
   $('#log').prepend(el('li', {},
     el('span', { className: `l${round.lHit ? ' hit' : ''}`, textContent: text(round.l, round.lHit) }),
     el('span', { className: 'n', textContent: index + 1 }),

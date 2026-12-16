@@ -157,6 +157,8 @@ async function play(current) {
     if (match.status === 'waiting') {
       showInvite(current);
     } else if (current.shown < match.log.length) {
+      // A player who comes back late goes straight to the latest round.
+      while (match.seat && current.shown < match.log.length - 1) addToLog(match.log[current.shown], current.shown++);
       await reveal(current, match.log[current.shown]);
       continue;
     } else if (match.status !== 'active') {
@@ -358,7 +360,11 @@ async function reveal(current, round) {
     const flip = side === 'right' ? ' scaleX(-1)' : '';
     const end = `translate(${to.x - from.x}px, ${to.y - from.y}px)${flip}`;
     if (calm.matches) glove.style.transform = end;
-    else await glove.animate([{ transform: `translate(0, 0)${flip}` }, { transform: end }], { duration: 380, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' }).finished;
+    else {
+      const punch = glove.animate([{ transform: `translate(0, 0)${flip}` }, { transform: end }], { duration: 380, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
+      // Browsers pause animations in background tabs; the fight must not wait for them.
+      await Promise.race([punch.finished, sleep(450)]);
+    }
     if (landed[side]) {
       const part = $(`.part.${zone}`, corner(other(side)));
       part.classList.add('struck');

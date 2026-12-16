@@ -1,0 +1,19 @@
+{
+  "name": "combats",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env.local scripts/dev.js",
+    "db": "docker run --rm -d --name combats-db -e POSTGRES_PASSWORD=combats -p 5433:5432 postgres:17",
+    "test": "node --test --test-concurrency=1 --test-reporter=spec",
+    "check-agents": "node --env-file-if-exists=.env.local scripts/check-agents.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
+    "@google/genai": "^3.10.0",
+    "@vercel/functions": "^4.0.1",
+    "openai": "^7.76.0",
+    "pg": "^8.23.1"
+  }
+}
